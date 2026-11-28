@@ -63,12 +63,60 @@ class PdfInvoiceService {
 
     pdf.addPage(
       pw.MultiPage(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.symmetric(horizontal: 36, vertical: 30),
-        theme: pw.ThemeData.withFont(
-          base: fontRegular,
-          bold: fontBold,
-          fontFallback: [fontMedium],
+        pageTheme: pw.PageTheme(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.symmetric(horizontal: 36, vertical: 30),
+          theme: pw.ThemeData.withFont(
+            base: fontRegular,
+            bold: fontBold,
+            fontFallback: [fontMedium],
+          ),
+          buildBackground: (context) {
+            return pw.FullPage(
+              ignoreMargins: true,
+              child: pw.Center(
+                child: pw.Transform.rotate(
+                  angle: -0.45,
+                  child: pw.Opacity(
+                    opacity: 0.055,
+                    child: pw.Column(
+                      mainAxisSize: pw.MainAxisSize.min,
+                      crossAxisAlignment: pw.CrossAxisAlignment.center,
+                      children: [
+                        if (logoImage != null) ...[
+                          pw.Container(
+                            width: 140,
+                            height: 140,
+                            child: pw.Image(logoImage),
+                          ),
+                          pw.SizedBox(height: 12),
+                        ],
+                        pw.Text(
+                          'JERSEYTUDE',
+                          style: pw.TextStyle(
+                            fontSize: 52,
+                            font: fontBold,
+                            color: primaryDark,
+                            letterSpacing: 8,
+                          ),
+                        ),
+                        pw.SizedBox(height: 6),
+                        pw.Text(
+                          bill.isOrderInvoice ? 'OFFICIAL ORDER INVOICE' : 'OFFICIAL INVOICE',
+                          style: pw.TextStyle(
+                            fontSize: 14,
+                            font: fontBold,
+                            color: primaryDark,
+                            letterSpacing: 4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
         ),
         build: (context) => [
           // ── TOP ACCENT BAR ──────────────────────────────────────
