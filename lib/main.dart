@@ -13,15 +13,12 @@ void main() async {
     await Hive.initFlutter();
   } catch (_) {}
 
-  try {
-    await FirestoreService.init().timeout(const Duration(seconds: 3));
-  } catch (_) {}
-
-  try {
-    await FabricService.init().timeout(const Duration(seconds: 3));
-  } catch (_) {}
-
+  // Mount UI immediately for instant startup
   runApp(const JerseytudeBillGeneratorApp());
+
+  // Warm up services in background without blocking initial frame
+  FirestoreService.init().catchError((_) {});
+  FabricService.init().catchError((_) {});
 }
 
 class JerseytudeBillGeneratorApp extends StatelessWidget {

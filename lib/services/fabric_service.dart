@@ -122,12 +122,20 @@ class FabricService {
       } catch (_) {}
     }
 
-    // 3. Sync with Firestore if available
+    // If cached locally, store in memory and sync Firestore in the background
+    if (loadedFabrics.isNotEmpty) {
+      _memoryCache = List.from(loadedFabrics);
+      _syncFirestoreInBackground(loadedFabrics);
+      return List.from(_memoryCache!);
+    }
+
+    // 3. Fallback to Firestore if local storage was empty
     try {
       if (Firebase.apps.isNotEmpty) {
         final snapshot = await FirebaseFirestore.instance
             .collection(firestoreCollection)
-            .get();
+            .get()
+            .timeout(const Duration(seconds: 3));
         if (snapshot.docs.isNotEmpty) {
           final fromFirestore = snapshot.docs.map((doc) {
             final data = doc.data();
@@ -140,13 +148,6 @@ class FabricService {
             await _saveFabricsToPrefs(loadedFabrics);
             await _saveFabricsToHive(loadedFabrics);
           }
-        } else if (loadedFabrics.isNotEmpty) {
-          for (final f in loadedFabrics) {
-            await FirebaseFirestore.instance
-                .collection(firestoreCollection)
-                .doc(f.id)
-                .set(f.toMap(), SetOptions(merge: true));
-          }
         }
       }
     } catch (_) {}
@@ -156,9 +157,34 @@ class FabricService {
       loadedFabrics = List<FabricItem>.from(_defaultFabrics);
       await _saveFabricsToPrefs(loadedFabrics);
       await _saveFabricsToHive(loadedFabrics);
+      _syncFirestoreInBackground(loadedFabrics);
+    }
+
+    _memoryCache = List.from(loadedFabrics);
+    return List.from(loadedFabrics);
+  }
+
+  static void _syncFirestoreInBackground(List<FabricItem> fabrics) {
+    if (Firebase.apps.isEmpty) return;
+    Future.microtask(() async {
       try {
-        if (Firebase.apps.isNotEmpty) {
-          for (final f in loadedFabrics) {
+        final snapshot = await FirebaseFirestore.instance
+            .collection(firestoreCollection)
+            .get()
+            .timeout(const Duration(seconds: 4));
+        if (snapshot.docs.isNotEmpty) {
+          final fromFirestore = snapshot.docs.map((doc) {
+            final data = doc.data();
+            data['id'] = doc.id;
+            return FabricItem.fromMap(data);
+          }).toList();
+          if (fromFirestore.isNotEmpty) {
+            _memoryCache = fromFirestore;
+            await _saveFabricsToPrefs(fromFirestore);
+            await _saveFabricsToHive(fromFirestore);
+          }
+        } else if (fabrics.isNotEmpty) {
+          for (final f in fabrics) {
             await FirebaseFirestore.instance
                 .collection(firestoreCollection)
                 .doc(f.id)
@@ -166,10 +192,7 @@ class FabricService {
           }
         }
       } catch (_) {}
-    }
-
-    _memoryCache = List.from(loadedFabrics);
-    return List.from(loadedFabrics);
+    });
   }
 
   static Future<void> _saveFabricsToPrefs(List<FabricItem> list) async {

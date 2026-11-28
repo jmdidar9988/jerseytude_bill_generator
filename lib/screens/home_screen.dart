@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/bill.dart';
 import '../services/auth_service.dart';
+import '../services/database_service.dart';
 import '../services/firestore_service.dart';
 import '../services/fabric_service.dart';
 import '../services/pdf_service.dart';
@@ -61,13 +62,38 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadBills() async {
-    setState(() => _isLoading = true);
-    final bills = await FirestoreService.getAllBills();
-    setState(() {
-      _allBills = bills;
-      _applyFilter();
-      _isLoading = false;
-    });
+    // 1. Instantly display locally cached bills (0 delay)
+    final cached = await DatabaseService.getAllBills();
+    if (mounted && cached.isNotEmpty) {
+      setState(() {
+        _allBills = cached;
+        _applyFilter();
+        _isLoading = false;
+      });
+    } else {
+      setState(() => _isLoading = true);
+    }
+
+    // 2. Sync from Firestore in background with timeout
+    try {
+      final bills = await FirestoreService.getAllBills().timeout(const Duration(seconds: 4));
+      if (mounted) {
+        setState(() {
+          _allBills = bills;
+          _applyFilter();
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted && _isLoading) {
+        final fallback = await DatabaseService.getAllBills();
+        setState(() {
+          _allBills = fallback;
+          _applyFilter();
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   void _applyFilter() {
