@@ -449,7 +449,7 @@ class PdfInvoiceService {
                         children: [
                           pw.Row(
                             children: [
-                              pw.Text('${group.displayTitle} Jersey Price: ', style: pw.TextStyle(fontSize: 8.5, font: fontBold, color: primaryDark)),
+                              pw.Text('${group.displayTitle} Items Price: ', style: pw.TextStyle(fontSize: 8.5, font: fontBold, color: primaryDark)),
                               pw.Text(currencyFormat.format(group.jerseyPrice), style: pw.TextStyle(fontSize: 8.5, font: fontBold, color: primaryDark)),
                               if (group.deliveryFee > 0) ...[
                                 pw.SizedBox(width: 10),
@@ -512,7 +512,7 @@ class PdfInvoiceService {
                       pw.Column(
                         crossAxisAlignment: pw.CrossAxisAlignment.end,
                         children: [
-                          pw.Text('Total Jersey Price', style: const pw.TextStyle(fontSize: 7.5, color: textMuted)),
+                          pw.Text('Total Items Price', style: const pw.TextStyle(fontSize: 7.5, color: textMuted)),
                           pw.Text(
                             currencyFormat.format(bill.subtotal > 0 ? bill.subtotal : bill.grandTotal),
                             style: pw.TextStyle(fontSize: 10, font: fontBold, color: primaryDark),

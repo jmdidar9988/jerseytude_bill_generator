@@ -31,6 +31,7 @@ class _ItemDialogState extends State<ItemDialog> {
   List<FabricItem> _availableFabrics = [];
   FabricItem? _selectedFabric;
   String _sleeveType = 'Full Sleeve'; // 'Half Sleeve' or 'Full Sleeve'
+  bool _isShortPant = false;
   bool _isLoadingFabrics = true;
 
   bool get _isOrderInvoice => widget.invoiceType.toLowerCase() == 'order';
@@ -45,7 +46,11 @@ class _ItemDialogState extends State<ItemDialog> {
       _priceController = TextEditingController(text: item.unitPrice.toStringAsFixed(0));
       _quantity = item.quantity;
       _unitPrice = item.unitPrice;
-      if (item.description.toLowerCase().contains('half')) {
+      final lower = item.description.toLowerCase();
+      if (lower.contains('pant') || lower.contains('short')) {
+        _isShortPant = true;
+      }
+      if (lower.contains('half')) {
         _sleeveType = 'Half Sleeve';
       }
     } else {
@@ -70,8 +75,14 @@ class _ItemDialogState extends State<ItemDialog> {
             orElse: () => _availableFabrics.first,
           );
           _selectedFabric = match;
+          if (match.isPant) {
+            _isShortPant = true;
+          }
         } else {
           _selectedFabric = _availableFabrics.first;
+          if (_selectedFabric!.isPant) {
+            _isShortPant = true;
+          }
           _applyPricingAndDesc();
         }
       }
@@ -81,7 +92,7 @@ class _ItemDialogState extends State<ItemDialog> {
   void _applyPricingAndDesc() {
     if (_selectedFabric == null) return;
 
-    final isPant = _selectedFabric!.isPant;
+    final isPant = _isShortPant || _selectedFabric!.isPant;
     final isHalf = !isPant && _sleeveType == 'Half Sleeve';
 
     // Auto-update description
@@ -190,10 +201,90 @@ class _ItemDialogState extends State<ItemDialog> {
                 ),
                 const Divider(height: 20),
 
+                // Item Type Selector: Jersey vs Short Pant
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  padding: const EdgeInsets.all(4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          onTap: () {
+                            setState(() {
+                              _isShortPant = false;
+                              _applyPricingAndDesc();
+                            });
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 9),
+                            decoration: BoxDecoration(
+                              color: !_isShortPant ? AppTheme.primary : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            alignment: Alignment.center,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.sports_soccer, size: 16, color: !_isShortPant ? Colors.white : AppTheme.textSecondary),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Jersey',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12.5,
+                                    color: !_isShortPant ? Colors.white : AppTheme.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: InkWell(
+                          onTap: () {
+                            setState(() {
+                              _isShortPant = true;
+                              _applyPricingAndDesc();
+                            });
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 9),
+                            decoration: BoxDecoration(
+                              color: _isShortPant ? AppTheme.accent : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            alignment: Alignment.center,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.content_cut, size: 16, color: _isShortPant ? Colors.white : AppTheme.textSecondary),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Short Pant',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12.5,
+                                    color: _isShortPant ? Colors.white : AppTheme.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+
                 // 1. Fabric Selection from Admin Catalog
-                const Text(
-                  '1. Select Jersey Fabric (Admin Catalog) *',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                Text(
+                  _isShortPant ? '1. Select Short Pant Fabric (Admin Catalog) *' : '1. Select Jersey Fabric (Admin Catalog) *',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 6),
                 if (_isLoadingFabrics)
@@ -257,6 +348,9 @@ class _ItemDialogState extends State<ItemDialog> {
                     onChanged: (newFabric) {
                       setState(() {
                         _selectedFabric = newFabric;
+                        if (newFabric != null && newFabric.isPant) {
+                          _isShortPant = true;
+                        }
                         _applyPricingAndDesc();
                       });
                     },
@@ -265,7 +359,7 @@ class _ItemDialogState extends State<ItemDialog> {
                 const SizedBox(height: 14),
 
                 // 2. Sleeve Type Dropdown (Half vs Full) - Hidden for Short Pant
-                if (_selectedFabric?.isPant != true) ...[
+                if (!_isShortPant && _selectedFabric?.isPant != true) ...[
                   const Text(
                     '2. Sleeve Type (Different Pricing) *',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
@@ -363,7 +457,7 @@ class _ItemDialogState extends State<ItemDialog> {
                 Row(
                   children: [
                     Text(
-                      _selectedFabric?.isPant == true ? '2. Short Pant Title' : '3. Jersey Item Title',
+                      _isShortPant || _selectedFabric?.isPant == true ? '2. Short Pant Title' : '3. Jersey Item Title',
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(width: 6),
@@ -385,9 +479,13 @@ class _ItemDialogState extends State<ItemDialog> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          _selectedFabric != null
-                              ? '${_selectedFabric!.name} $_sleeveType Jersey'
-                              : 'Select a fabric from catalog above',
+                          _descController.text.isNotEmpty
+                              ? _descController.text
+                              : (_selectedFabric != null
+                                  ? (_isShortPant || _selectedFabric!.isPant
+                                      ? '${_selectedFabric!.name} Short Pant'
+                                      : '${_selectedFabric!.name} $_sleeveType Jersey')
+                                  : 'Select a fabric from catalog above'),
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
@@ -534,9 +632,15 @@ class _ItemDialogState extends State<ItemDialog> {
                           ? null
                           : () {
                               if (_formKey.currentState?.validate() != true) return;
+                              final isCurrentPant = _isShortPant || (_selectedFabric?.isPant == true);
+                              final desc = _descController.text.trim().isNotEmpty
+                                  ? _descController.text.trim()
+                                  : (isCurrentPant
+                                      ? '${_selectedFabric!.name} Short Pant'
+                                      : '${_selectedFabric!.name} $_sleeveType Jersey');
                               final item = OrderItem(
                                 id: widget.existingItem?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
-                                description: '${_selectedFabric!.name} $_sleeveType Jersey',
+                                description: desc,
                                 quantity: _quantity,
                                 unitPrice: _unitPrice,
                               );

@@ -823,13 +823,13 @@ class _CreateBillScreenState extends State<CreateBillScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'Jersey Items (${_items.length} items, $_totalQuantity pcs)',
+                                'Items (${_items.length} items, $_totalQuantity pcs)',
                                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                               ),
                               ElevatedButton.icon(
                                 style: isCustomer ? null : ElevatedButton.styleFrom(backgroundColor: Colors.purple),
                                 icon: const Icon(Icons.add, size: 16),
-                                label: const Text('Add Jersey'),
+                                label: const Text('Add Item'),
                                 onPressed: _addItem,
                               ),
                             ],
@@ -844,7 +844,7 @@ class _CreateBillScreenState extends State<CreateBillScreen> {
                                   children: [
                                     Icon(Icons.inventory_2_outlined, size: 40, color: Colors.grey.shade400),
                                     const SizedBox(height: 8),
-                                    const Text('No jerseys added yet. Click "Add Jersey" to add.', style: TextStyle(color: AppTheme.textSecondary)),
+                                    const Text('No items added yet. Click "Add Item" to add.', style: TextStyle(color: AppTheme.textSecondary)),
                                   ],
                                 ),
                               ),
@@ -1026,12 +1026,12 @@ class _CreateBillScreenState extends State<CreateBillScreen> {
                                             ),
                                             child: Column(
                                               children: [
-                                                // Jersey Price for this Client
+                                                // Items Price for this Client
                                                 Row(
                                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                                   children: [
                                                     Text(
-                                                      '${group.displayTitle} Jersey Price:',
+                                                      '${group.displayTitle} Items Price:',
                                                       style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary),
                                                     ),
                                                     Text(
@@ -1284,7 +1284,7 @@ class _CreateBillScreenState extends State<CreateBillScreen> {
                                       crossAxisAlignment: CrossAxisAlignment.end,
                                       children: [
                                         Text(
-                                          isCustomer ? 'Grand Total' : 'Total Jersey Price',
+                                          isCustomer ? 'Grand Total' : 'Total Items Price',
                                           style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                                         ),
                                         Text(
