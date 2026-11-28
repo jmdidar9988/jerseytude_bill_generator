@@ -74,11 +74,14 @@ class _CombineInvoicesScreenState extends State<CombineInvoicesScreen> {
     for (final item in bill.items) {
       double orderUnitPrice = item.unitPrice;
       final descLower = item.description.toLowerCase();
-      final isFullSleeve = descLower.contains('full sleeve') || descLower.contains('full');
+      final isPant = descLower.contains('pant') || descLower.contains('short');
+      final isFullSleeve = !isPant && (descLower.contains('full sleeve') || descLower.contains('full'));
 
       for (final f in fabrics) {
         if (descLower.contains(f.name.toLowerCase().trim())) {
-          orderUnitPrice = isFullSleeve ? f.fullSleeveOrderPrice : f.halfSleeveOrderPrice;
+          orderUnitPrice = (f.isPant || isPant)
+              ? f.halfSleeveOrderPrice
+              : (isFullSleeve ? f.fullSleeveOrderPrice : f.halfSleeveOrderPrice);
           break;
         }
       }
@@ -199,11 +202,14 @@ class _CombineInvoicesScreenState extends State<CombineInvoicesScreen> {
       for (final item in b.items) {
         double orderUnitPrice = item.unitPrice;
         final descLower = item.description.toLowerCase();
-        final isFullSleeve = descLower.contains('full sleeve') || descLower.contains('full');
+        final isPant = descLower.contains('pant') || descLower.contains('short');
+        final isFullSleeve = !isPant && (descLower.contains('full sleeve') || descLower.contains('full'));
 
         for (final f in _fabrics) {
           if (descLower.contains(f.name.toLowerCase().trim())) {
-            orderUnitPrice = isFullSleeve ? f.fullSleeveOrderPrice : f.halfSleeveOrderPrice;
+            orderUnitPrice = (f.isPant || isPant)
+                ? f.halfSleeveOrderPrice
+                : (isFullSleeve ? f.fullSleeveOrderPrice : f.halfSleeveOrderPrice);
             break;
           }
         }

@@ -176,7 +176,14 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   }
 
   void _openFabricDialog([FabricItem? existing]) {
+    bool isPant = existing?.isPant ?? false;
     final nameController = TextEditingController(text: existing?.name ?? '');
+    final singleOrderController = TextEditingController(
+        text: existing != null ? existing.halfSleeveOrderPrice.toStringAsFixed(0) : '180');
+    final singleCustController = TextEditingController(
+        text: existing != null && existing.defaultCustomerHalfPrice > 0
+            ? existing.defaultCustomerHalfPrice.toStringAsFixed(0)
+            : '250');
     final halfOrderController = TextEditingController(
         text: existing != null ? existing.halfSleeveOrderPrice.toStringAsFixed(0) : '360');
     final fullOrderController = TextEditingController(
@@ -194,173 +201,278 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
 
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(existing == null ? 'Add Jersey Fabric' : 'Edit Fabric & Pricing'),
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 450),
-          child: SingleChildScrollView(
-            child: Form(
-              key: formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Fabric / Jersey Name *', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 6),
-                  TextFormField(
-                    controller: nameController,
-                    decoration: const InputDecoration(
-                      hintText: 'e.g. Leaf Jacquard, China Mesh, Interlock',
-                      prefixIcon: Icon(Icons.checkroom),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text(existing == null ? (isPant ? 'Add Short Pant' : 'Add Jersey Fabric') : 'Edit Fabric & Pricing'),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 450),
+            child: SingleChildScrollView(
+              child: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Item Type Selector: Jersey vs Short Pant
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      padding: const EdgeInsets.all(4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: InkWell(
+                              onTap: () => setDialogState(() => isPant = false),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: !isPant ? AppTheme.primary : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  'Jersey (Half & Full)',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                    color: !isPant ? Colors.white : AppTheme.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: InkWell(
+                              onTap: () => setDialogState(() => isPant = true),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: isPant ? AppTheme.accent : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  'Short Pant (Single Price)',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                    color: isPant ? Colors.white : AppTheme.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null,
-                  ),
-                  const SizedBox(height: 16),
+                    const SizedBox(height: 14),
 
-                  // Fixed Order Prices
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.purple.shade50,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.purple.shade200),
+                    Text(
+                      isPant ? 'Short Pant Name / Fabric *' : 'Fabric / Jersey Name *',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Row(
-                          children: [
-                            Icon(Icons.inventory_2_outlined, size: 16, color: Colors.purple),
-                            SizedBox(width: 6),
-                            Text(
-                              'Fixed Order Prices (Supplier Purchase)',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.purple),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextFormField(
-                                controller: halfOrderController,
-                                keyboardType: TextInputType.number,
-                                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                                decoration: const InputDecoration(
-                                  labelText: 'Half Sleeve (BDT)',
-                                  prefixText: 'BDT ',
-                                ),
-                                validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: TextFormField(
-                                controller: fullOrderController,
-                                keyboardType: TextInputType.number,
-                                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                                decoration: const InputDecoration(
-                                  labelText: 'Full Sleeve (BDT)',
-                                  prefixText: 'BDT ',
-                                ),
-                                validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: nameController,
+                      decoration: InputDecoration(
+                        hintText: isPant ? 'e.g. Micro Poly Short Pant, China Mesh Pant' : 'e.g. Leaf Jacquard, China Mesh, Interlock',
+                        prefixIcon: Icon(isPant ? Icons.content_cut : Icons.checkroom),
+                      ),
+                      validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null,
+                      onChanged: (val) {
+                        final lower = val.toLowerCase();
+                        if ((lower.contains('pant') || lower.contains('short')) && !isPant) {
+                          setDialogState(() => isPant = true);
+                        }
+                      },
                     ),
-                  ),
+                    const SizedBox(height: 16),
 
-                  const SizedBox(height: 14),
+                    // Fixed Order Prices
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.purple.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.purple.shade200),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(Icons.inventory_2_outlined, size: 16, color: Colors.purple),
+                              SizedBox(width: 6),
+                              Text(
+                                'Fixed Order Prices (Supplier Purchase)',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.purple),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          if (isPant)
+                            TextFormField(
+                              controller: singleOrderController,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              decoration: const InputDecoration(
+                                labelText: 'Short Pant Order Price (BDT)',
+                                prefixText: 'BDT ',
+                              ),
+                              validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null,
+                            )
+                          else
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextFormField(
+                                    controller: halfOrderController,
+                                    keyboardType: TextInputType.number,
+                                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                                    decoration: const InputDecoration(
+                                      labelText: 'Half Sleeve (BDT)',
+                                      prefixText: 'BDT ',
+                                    ),
+                                    validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: TextFormField(
+                                    controller: fullOrderController,
+                                    keyboardType: TextInputType.number,
+                                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                                    decoration: const InputDecoration(
+                                      labelText: 'Full Sleeve (BDT)',
+                                      prefixText: 'BDT ',
+                                    ),
+                                    validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null,
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
 
-                  // Default Customer Suggested Prices
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.blue.shade50,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.blue.shade200),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Row(
-                          children: [
-                            Icon(Icons.sell_outlined, size: 16, color: AppTheme.accent),
-                            SizedBox(width: 6),
-                            Text(
-                              'Suggested Customer Selling Prices',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.accent),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextFormField(
-                                controller: halfCustController,
-                                keyboardType: TextInputType.number,
-                                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                                decoration: const InputDecoration(
-                                  labelText: 'Half Sleeve (BDT)',
-                                  prefixText: 'BDT ',
-                                ),
+                    const SizedBox(height: 14),
+
+                    // Default Customer Suggested Prices
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.blue.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.blue.shade200),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(Icons.sell_outlined, size: 16, color: AppTheme.accent),
+                              SizedBox(width: 6),
+                              Text(
+                                'Suggested Customer Selling Prices',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.accent),
                               ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: TextFormField(
-                                controller: fullCustController,
-                                keyboardType: TextInputType.number,
-                                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                                decoration: const InputDecoration(
-                                  labelText: 'Full Sleeve (BDT)',
-                                  prefixText: 'BDT ',
-                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          if (isPant)
+                            TextFormField(
+                              controller: singleCustController,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              decoration: const InputDecoration(
+                                labelText: 'Short Pant Selling Price (BDT)',
+                                prefixText: 'BDT ',
                               ),
+                            )
+                          else
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextFormField(
+                                    controller: halfCustController,
+                                    keyboardType: TextInputType.number,
+                                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                                    decoration: const InputDecoration(
+                                      labelText: 'Half Sleeve (BDT)',
+                                      prefixText: 'BDT ',
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: TextFormField(
+                                    controller: fullCustController,
+                                    keyboardType: TextInputType.number,
+                                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                                    decoration: const InputDecoration(
+                                      labelText: 'Full Sleeve (BDT)',
+                                      prefixText: 'BDT ',
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              if (formKey.currentState?.validate() != true) return;
-              final fabric = FabricItem(
-                id: existing?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
-                name: nameController.text.trim(),
-                halfSleeveOrderPrice: double.tryParse(halfOrderController.text) ?? 360.0,
-                fullSleeveOrderPrice: double.tryParse(fullOrderController.text) ?? 400.0,
-                defaultCustomerHalfPrice: double.tryParse(halfCustController.text) ?? 0.0,
-                defaultCustomerFullPrice: double.tryParse(fullCustController.text) ?? 0.0,
-              );
-              await FabricService.saveFabric(fabric);
-              if (!ctx.mounted) return;
-              Navigator.of(ctx).pop();
-              await _loadFabrics();
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Fabric "${fabric.name}" saved!')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                if (formKey.currentState?.validate() != true) return;
+
+                final orderPrice = isPant
+                    ? (double.tryParse(singleOrderController.text) ?? 180.0)
+                    : (double.tryParse(halfOrderController.text) ?? 360.0);
+                final fullOrderPrice = isPant
+                    ? orderPrice
+                    : (double.tryParse(fullOrderController.text) ?? 400.0);
+                final custPrice = isPant
+                    ? (double.tryParse(singleCustController.text) ?? 250.0)
+                    : (double.tryParse(halfCustController.text) ?? 0.0);
+                final fullCustPrice = isPant
+                    ? custPrice
+                    : (double.tryParse(fullCustController.text) ?? 0.0);
+
+                final fabric = FabricItem(
+                  id: existing?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
+                  name: nameController.text.trim(),
+                  category: isPant ? 'pant' : 'jersey',
+                  halfSleeveOrderPrice: orderPrice,
+                  fullSleeveOrderPrice: fullOrderPrice,
+                  defaultCustomerHalfPrice: custPrice,
+                  defaultCustomerFullPrice: fullCustPrice,
                 );
-              }
-            },
-            child: const Text('Save Fabric'),
-          ),
-        ],
+                await FabricService.saveFabric(fabric);
+                if (!ctx.mounted) return;
+                Navigator.of(ctx).pop();
+                await _loadFabrics();
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('${isPant ? "Short Pant" : "Fabric"} "${fabric.name}" saved!')),
+                  );
+                }
+              },
+              child: const Text('Save Fabric'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -634,15 +746,43 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                                           Container(
                                             padding: const EdgeInsets.all(8),
                                             decoration: BoxDecoration(
-                                              color: Colors.purple.shade50,
+                                              color: item.isPant ? Colors.blue.shade50 : Colors.purple.shade50,
                                               borderRadius: BorderRadius.circular(8),
                                             ),
-                                            child: const Icon(Icons.checkroom, color: Colors.purple, size: 22),
+                                            child: Icon(
+                                              item.isPant ? Icons.content_cut : Icons.checkroom,
+                                              color: item.isPant ? AppTheme.accent : Colors.purple,
+                                              size: 22,
+                                            ),
                                           ),
                                           const SizedBox(width: 12),
-                                          Text(
-                                            item.name,
-                                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                          Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  Text(
+                                                    item.name,
+                                                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                                  ),
+                                                  if (item.isPant) ...[
+                                                    const SizedBox(width: 8),
+                                                    Container(
+                                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                      decoration: BoxDecoration(
+                                                        color: Colors.blue.shade50,
+                                                        borderRadius: BorderRadius.circular(4),
+                                                        border: Border.all(color: Colors.blue.shade200),
+                                                      ),
+                                                      child: const Text(
+                                                        'SHORT PANT',
+                                                        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: AppTheme.accent),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ],
+                                              ),
+                                            ],
                                           ),
                                         ],
                                       ),
@@ -689,14 +829,21 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                                                 ),
                                               ),
                                               const SizedBox(height: 4),
-                                              Text(
-                                                'Half: BDT ${item.halfSleeveOrderPrice.toStringAsFixed(0)}',
-                                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                                              ),
-                                              Text(
-                                                'Full: BDT ${item.fullSleeveOrderPrice.toStringAsFixed(0)}',
-                                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                                              ),
+                                              if (item.isPant)
+                                                Text(
+                                                  'Price: BDT ${item.halfSleeveOrderPrice.toStringAsFixed(0)}',
+                                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.purple),
+                                                )
+                                              else ...[
+                                                Text(
+                                                  'Half: BDT ${item.halfSleeveOrderPrice.toStringAsFixed(0)}',
+                                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                                ),
+                                                Text(
+                                                  'Full: BDT ${item.fullSleeveOrderPrice.toStringAsFixed(0)}',
+                                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                                ),
+                                              ],
                                             ],
                                           ),
                                         ),
@@ -724,14 +871,21 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                                                 ),
                                               ),
                                               const SizedBox(height: 4),
-                                              Text(
-                                                'Half: BDT ${item.defaultCustomerHalfPrice.toStringAsFixed(0)}',
-                                                style: const TextStyle(fontSize: 12, color: AppTheme.textPrimary),
-                                              ),
-                                              Text(
-                                                'Full: BDT ${item.defaultCustomerFullPrice.toStringAsFixed(0)}',
-                                                style: const TextStyle(fontSize: 12, color: AppTheme.textPrimary),
-                                              ),
+                                              if (item.isPant)
+                                                Text(
+                                                  'Price: BDT ${item.defaultCustomerHalfPrice.toStringAsFixed(0)}',
+                                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.accent),
+                                                )
+                                              else ...[
+                                                Text(
+                                                  'Half: BDT ${item.defaultCustomerHalfPrice.toStringAsFixed(0)}',
+                                                  style: const TextStyle(fontSize: 12, color: AppTheme.textPrimary),
+                                                ),
+                                                Text(
+                                                  'Full: BDT ${item.defaultCustomerFullPrice.toStringAsFixed(0)}',
+                                                  style: const TextStyle(fontSize: 12, color: AppTheme.textPrimary),
+                                                ),
+                                              ],
                                             ],
                                           ),
                                         ),

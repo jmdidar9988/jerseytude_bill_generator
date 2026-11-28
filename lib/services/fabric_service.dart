@@ -61,6 +61,24 @@ class FabricService {
       defaultCustomerHalfPrice: 400.0,
       defaultCustomerFullPrice: 450.0,
     ),
+    FabricItem(
+      id: 'fabric-short-pant-1',
+      name: 'Micro Poly Short Pant',
+      category: 'pant',
+      halfSleeveOrderPrice: 160.0,
+      fullSleeveOrderPrice: 160.0,
+      defaultCustomerHalfPrice: 220.0,
+      defaultCustomerFullPrice: 220.0,
+    ),
+    FabricItem(
+      id: 'fabric-short-pant-2',
+      name: 'China Mesh Short Pant',
+      category: 'pant',
+      halfSleeveOrderPrice: 180.0,
+      fullSleeveOrderPrice: 180.0,
+      defaultCustomerHalfPrice: 250.0,
+      defaultCustomerFullPrice: 250.0,
+    ),
   ];
 
   static Future<void> init() async {
@@ -339,7 +357,8 @@ class FabricService {
 
     return items.map((item) {
       final descLower = item.description.toLowerCase();
-      final isFull = descLower.contains('full sleeve') || descLower.contains('full');
+      final isPant = descLower.contains('pant') || descLower.contains('short');
+      final isFull = !isPant && (descLower.contains('full sleeve') || descLower.contains('full'));
 
       FabricItem? matched;
       for (final f in fabrics) {
@@ -350,9 +369,12 @@ class FabricService {
       }
 
       if (matched != null) {
-        final newPrice = isTargetOrder
-            ? (isFull ? matched.fullSleeveOrderPrice : matched.halfSleeveOrderPrice)
-            : (isFull ? matched.defaultCustomerFullPrice : matched.defaultCustomerHalfPrice);
+        final isItemPant = matched.isPant || isPant;
+        final newPrice = isItemPant
+            ? (isTargetOrder ? matched.halfSleeveOrderPrice : matched.defaultCustomerHalfPrice)
+            : (isTargetOrder
+                ? (isFull ? matched.fullSleeveOrderPrice : matched.halfSleeveOrderPrice)
+                : (isFull ? matched.defaultCustomerFullPrice : matched.defaultCustomerHalfPrice));
 
         return OrderItem(
           id: item.id,

@@ -60,4 +60,38 @@ void main() {
     await FabricService.setActiveScreen('home');
     expect(await FabricService.getActiveScreen(), equals('home'));
   });
+
+  test('FabricItem isPant logic and single pricing for Short Pant', () {
+    final jersey = FabricItem(
+      id: 'j1',
+      name: 'Leaf Jacquard',
+      category: 'jersey',
+      halfSleeveOrderPrice: 380,
+      fullSleeveOrderPrice: 420,
+    );
+    expect(jersey.isPant, isFalse);
+
+    final shortPantByName = FabricItem(
+      id: 'p1',
+      name: 'China Mesh Short Pant',
+      halfSleeveOrderPrice: 180,
+      fullSleeveOrderPrice: 180,
+    );
+    expect(shortPantByName.isPant, isTrue);
+    expect(shortPantByName.orderPrice, equals(180));
+
+    final shortPantByCategory = FabricItem(
+      id: 'p2',
+      name: 'Micro Poly Bottoms',
+      category: 'pant',
+      halfSleeveOrderPrice: 160,
+      fullSleeveOrderPrice: 160,
+    );
+    expect(shortPantByCategory.isPant, isTrue);
+
+    final map = shortPantByName.toMap();
+    expect(map['category'], equals('pant'));
+    final restored = FabricItem.fromMap(map);
+    expect(restored.isPant, isTrue);
+  });
 }

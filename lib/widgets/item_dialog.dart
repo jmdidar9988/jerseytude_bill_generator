@@ -81,25 +81,32 @@ class _ItemDialogState extends State<ItemDialog> {
   void _applyPricingAndDesc() {
     if (_selectedFabric == null) return;
 
-    final isHalf = _sleeveType == 'Half Sleeve';
+    final isPant = _selectedFabric!.isPant;
+    final isHalf = !isPant && _sleeveType == 'Half Sleeve';
 
     // Auto-update description
-    _descController.text = '${_selectedFabric!.name} $_sleeveType Jersey';
+    if (isPant) {
+      final fabricName = _selectedFabric!.name.trim();
+      final hasPantOrShort = fabricName.toLowerCase().contains('pant') || fabricName.toLowerCase().contains('short');
+      _descController.text = hasPantOrShort ? fabricName : '$fabricName Short Pant';
+    } else {
+      _descController.text = '${_selectedFabric!.name} $_sleeveType Jersey';
+    }
 
     if (_isOrderInvoice) {
       // Order invoice: price is strictly fixed from admin panel
-      final fixedPrice = isHalf
+      final fixedPrice = (isPant || isHalf)
           ? _selectedFabric!.halfSleeveOrderPrice
           : _selectedFabric!.fullSleeveOrderPrice;
       _unitPrice = fixedPrice;
       _priceController.text = fixedPrice.toStringAsFixed(0);
     } else {
       // Customer invoice: suggest price if field is empty or matching default
-      final suggested = isHalf
+      final suggested = (isPant || isHalf)
           ? _selectedFabric!.defaultCustomerHalfPrice
           : _selectedFabric!.defaultCustomerFullPrice;
       if (_priceController.text.isEmpty || _priceController.text == '0') {
-        _unitPrice = suggested > 0 ? suggested : (isHalf ? 450 : 500);
+        _unitPrice = suggested > 0 ? suggested : (isPant ? 220 : (isHalf ? 450 : 500));
         _priceController.text = _unitPrice.toStringAsFixed(0);
       }
     }
@@ -222,9 +229,28 @@ class _ItemDialogState extends State<ItemDialog> {
                     items: _availableFabrics.map((f) {
                       return DropdownMenuItem<FabricItem>(
                         value: f,
-                        child: Text(
-                          f.name,
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              f.name,
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                            ),
+                            if (f.isPant)
+                              Container(
+                                margin: const EdgeInsets.only(left: 8),
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                decoration: BoxDecoration(
+                                  color: Colors.blue.shade50,
+                                  borderRadius: BorderRadius.circular(4),
+                                  border: Border.all(color: Colors.blue.shade200),
+                                ),
+                                child: const Text(
+                                  'SHORT PANT',
+                                  style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: AppTheme.accent),
+                                ),
+                              ),
+                          ],
                         ),
                       );
                     }).toList(),
@@ -238,106 +264,110 @@ class _ItemDialogState extends State<ItemDialog> {
 
                 const SizedBox(height: 14),
 
-                // 2. Sleeve Type Dropdown (Half vs Full)
-                const Text(
-                  '2. Sleeve Type (Different Pricing) *',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Expanded(
-                      child: InkWell(
-                        onTap: () {
-                          setState(() {
-                            _sleeveType = 'Half Sleeve';
-                            _applyPricingAndDesc();
-                          });
-                        },
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: _sleeveType == 'Half Sleeve'
-                                ? (_isOrderInvoice ? Colors.purple.shade50 : AppTheme.accentLight)
-                                : Colors.grey.shade50,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
+                // 2. Sleeve Type Dropdown (Half vs Full) - Hidden for Short Pant
+                if (_selectedFabric?.isPant != true) ...[
+                  const Text(
+                    '2. Sleeve Type (Different Pricing) *',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          onTap: () {
+                            setState(() {
+                              _sleeveType = 'Half Sleeve';
+                              _applyPricingAndDesc();
+                            });
+                          },
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                            decoration: BoxDecoration(
                               color: _sleeveType == 'Half Sleeve'
-                                  ? (_isOrderInvoice ? Colors.purple : AppTheme.accent)
-                                  : Colors.grey.shade300,
-                              width: _sleeveType == 'Half Sleeve' ? 1.5 : 1.0,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                _sleeveType == 'Half Sleeve' ? Icons.radio_button_checked : Icons.radio_button_off,
-                                size: 16,
+                                  ? (_isOrderInvoice ? Colors.purple.shade50 : AppTheme.accentLight)
+                                  : Colors.grey.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
                                 color: _sleeveType == 'Half Sleeve'
                                     ? (_isOrderInvoice ? Colors.purple : AppTheme.accent)
-                                    : Colors.grey,
+                                    : Colors.grey.shade300,
+                                width: _sleeveType == 'Half Sleeve' ? 1.5 : 1.0,
                               ),
-                              const SizedBox(width: 6),
-                              const Text('Half Sleeve', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: InkWell(
-                        onTap: () {
-                          setState(() {
-                            _sleeveType = 'Full Sleeve';
-                            _applyPricingAndDesc();
-                          });
-                        },
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: _sleeveType == 'Full Sleeve'
-                                ? (_isOrderInvoice ? Colors.purple.shade50 : AppTheme.accentLight)
-                                : Colors.grey.shade50,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: _sleeveType == 'Full Sleeve'
-                                  ? (_isOrderInvoice ? Colors.purple : AppTheme.accent)
-                                  : Colors.grey.shade300,
-                              width: _sleeveType == 'Full Sleeve' ? 1.5 : 1.0,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  _sleeveType == 'Half Sleeve' ? Icons.radio_button_checked : Icons.radio_button_off,
+                                  size: 16,
+                                  color: _sleeveType == 'Half Sleeve'
+                                      ? (_isOrderInvoice ? Colors.purple : AppTheme.accent)
+                                      : Colors.grey,
+                                ),
+                                const SizedBox(width: 6),
+                                const Text('Half Sleeve', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                              ],
                             ),
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                _sleeveType == 'Full Sleeve' ? Icons.radio_button_checked : Icons.radio_button_off,
-                                size: 16,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: InkWell(
+                          onTap: () {
+                            setState(() {
+                              _sleeveType = 'Full Sleeve';
+                              _applyPricingAndDesc();
+                            });
+                          },
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                            decoration: BoxDecoration(
+                              color: _sleeveType == 'Full Sleeve'
+                                  ? (_isOrderInvoice ? Colors.purple.shade50 : AppTheme.accentLight)
+                                  : Colors.grey.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
                                 color: _sleeveType == 'Full Sleeve'
                                     ? (_isOrderInvoice ? Colors.purple : AppTheme.accent)
-                                    : Colors.grey,
+                                    : Colors.grey.shade300,
+                                width: _sleeveType == 'Full Sleeve' ? 1.5 : 1.0,
                               ),
-                              const SizedBox(width: 6),
-                              const Text('Full Sleeve', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                            ],
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  _sleeveType == 'Full Sleeve' ? Icons.radio_button_checked : Icons.radio_button_off,
+                                  size: 16,
+                                  color: _sleeveType == 'Full Sleeve'
+                                      ? (_isOrderInvoice ? Colors.purple : AppTheme.accent)
+                                      : Colors.grey,
+                                ),
+                                const SizedBox(width: 6),
+                                const Text('Full Sleeve', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 14),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                ],
 
                 // 3. Item Title (Strictly Locked from Admin Catalog)
-                const Row(
+                Row(
                   children: [
-                    Text('3. Jersey Item Title', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                    SizedBox(width: 6),
-                    Text('(Admin Catalog Locked)', style: TextStyle(fontSize: 10, color: AppTheme.textSecondary, fontWeight: FontWeight.bold)),
+                    Text(
+                      _selectedFabric?.isPant == true ? '2. Short Pant Title' : '3. Jersey Item Title',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(width: 6),
+                    const Text('(Admin Catalog Locked)', style: TextStyle(fontSize: 10, color: AppTheme.textSecondary, fontWeight: FontWeight.bold)),
                   ],
                 ),
                 const SizedBox(height: 6),
