@@ -13,8 +13,14 @@ void main() async {
   try {
     await Hive.initFlutter();
   } catch (_) {}
-  await FirestoreService.init();
-  await FabricService.init();
+
+  try {
+    await FirestoreService.init().timeout(const Duration(seconds: 3));
+  } catch (_) {}
+
+  try {
+    await FabricService.init().timeout(const Duration(seconds: 3));
+  } catch (_) {}
 
   final bool loggedIn = await AuthService.isLoggedIn();
 
