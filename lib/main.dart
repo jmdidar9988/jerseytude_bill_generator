@@ -10,7 +10,7 @@ import 'theme/app_theme.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
-    await Hive.initFlutter();
+    await Hive.initFlutter().timeout(const Duration(milliseconds: 600));
   } catch (_) {}
 
   // Mount UI immediately for instant startup

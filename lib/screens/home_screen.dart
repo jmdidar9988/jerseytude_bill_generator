@@ -63,37 +63,33 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _loadBills() async {
     // 1. Instantly display locally cached bills (0 delay)
-    final cached = await DatabaseService.getAllBills();
-    if (mounted && cached.isNotEmpty) {
-      setState(() {
-        _allBills = cached;
-        _applyFilter();
-        _isLoading = false;
-      });
-    } else {
-      setState(() => _isLoading = true);
+    try {
+      final cached = await DatabaseService.getAllBills();
+      if (mounted) {
+        setState(() {
+          _allBills = cached;
+          _applyFilter();
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
 
-    // 2. Sync from Firestore in background with timeout
+    // 2. Sync from Firestore in background if available
+    if (!mounted) return;
     try {
-      final bills = await FirestoreService.getAllBills().timeout(const Duration(seconds: 4));
-      if (mounted) {
+      final bills = await FirestoreService.getAllBills();
+      if (mounted && bills.isNotEmpty) {
         setState(() {
           _allBills = bills;
           _applyFilter();
           _isLoading = false;
         });
       }
-    } catch (_) {
-      if (mounted && _isLoading) {
-        final fallback = await DatabaseService.getAllBills();
-        setState(() {
-          _allBills = fallback;
-          _applyFilter();
-          _isLoading = false;
-        });
-      }
-    }
+    } catch (_) {}
   }
 
   void _applyFilter() {

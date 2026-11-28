@@ -8,6 +8,7 @@ void main() {
   testWidgets('App smoke test', (WidgetTester tester) async {
     await tester.pumpWidget(const JerseytudeBillGeneratorApp());
     expect(find.text('JERSEYTUDE'), findsWidgets);
+    await tester.pump();
   });
 
   test('PDF invoice generation test', () async {
